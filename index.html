@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SENTINEL MESH – Command Dashboard (Demo)</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#eef1f5;--panel:#fff;--text:#122033;--muted:#5a6b82;--line:#d9e0ea;--ok:#12803f;--warn:#a96100;--bad:#c93232;--accent:#1f5fd1;--okbg:#e3f4ea;--warnbg:#fbefd9;--badbg:#fbe4e4;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1524;--panel:#132039;--text:#e5ecf6;--muted:#93a4bd;--line:#243553;--ok:#4cd68c;--warn:#f2b44d;--bad:#ff7a7a;--accent:#6aa6ff;--okbg:#10372a;--warnbg:#3b2d12;--badbg:#42191b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0c1524;--panel:#132039;--text:#e5ecf6;--muted:#93a4bd;--line:#243553;--ok:#4cd68c;--warn:#f2b44d;--bad:#ff7a7a;--accent:#6aa6ff;--okbg:#10372a;--warnbg:#3b2d12;--badbg:#42191b;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 "IBM Plex Sans",system-ui,Arial,sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 40px}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:16px}
+h1{font-size:22px;margin:0;font-weight:600}
+.sub{color:var(--muted);font-size:13px}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:13px;font-weight:500}
+.ok{background:var(--okbg);color:var(--ok)}.warn{background:var(--warnbg);color:var(--warn)}.bad{background:var(--badbg);color:var(--bad)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card h2{font-size:15px;margin:0 0 10px;font-weight:600}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:12px}
+.kpi b{display:block;font-size:26px;font-weight:600;line-height:1.2}.kpi span{color:var(--muted);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px}
+.grid.main{grid-template-columns:repeat(auto-fit,minmax(340px,1.6fr))}
+svg{display:block;max-width:100%}
+.mapbox{width:100%;height:auto;border-radius:8px;background:var(--bg)}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+button{font:inherit;font-weight:500;padding:8px 14px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--text);cursor:pointer}
+button:hover{border-color:var(--accent)}button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button.atk{background:var(--badbg);color:var(--bad);border-color:transparent}
+.row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border:0}.row span:first-child{color:var(--muted)}
+.gauge{display:flex;align-items:center;gap:16px;margin-bottom:8px}
+.alert{border-left:4px solid var(--bad);background:var(--badbg);border-radius:6px;padding:8px 12px;margin-bottom:8px;font-size:14px}
+.alert.high{border-color:var(--warn);background:var(--warnbg)}.alert.info{border-color:var(--ok);background:var(--okbg)}
+.alert b{display:block}.alert ul{margin:4px 0 0;padding-left:18px;color:var(--muted)}
+.alert small{color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-weight:500}
+.tw{overflow-x:auto}
+.note{color:var(--muted);font-size:12px;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div><h1>SENTINEL MESH command dashboard</h1><div class="sub">Convoy Alpha · simulated telemetry · Team Buff Riders</div></div>
+  <span id="overall" class="pill ok">All telemetry trusted</span>
+</header>
+
+<div class="kpis">
+  <div class="card kpi"><b>4</b><span>Vehicles online</span></div>
+  <div class="card kpi"><b id="kTrusted">4</b><span>Trusted vehicles</span></div>
+  <div class="card kpi"><b id="kAlerts">0</b><span>Alerts raised</span></div>
+  <div class="card kpi"><b id="kLat">142 ms</b><span>Detection latency</span></div>
+</div>
+
+<div class="btns">
+  <button class="atk" data-m="spoof">Inject GPS spoof</button>
+  <button class="atk" data-m="replay">Inject replay attack</button>
+  <button class="atk" data-m="tamper">Inject tampered packet</button>
+  <button id="reset">Reset demo</button>
+</div>
+
+<div class="grid main">
+  <div class="card">
+    <h2>Live route map</h2>
+    <svg class="mapbox" viewBox="0 0 600 380" role="img" aria-label="Simulated convoy route map">
+      <defs><pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="var(--line)" stroke-width="1"/></pattern></defs>
+      <rect width="600" height="380" fill="url(#g)"/>
+      <polyline id="route" fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/>
+      <text x="40" y="326" fill="var(--muted)" font-size="12">Depot</text>
+      <text x="520" y="46" fill="var(--muted)" font-size="12">Checkpoint</text>
+      <line id="jump" x1="0" y1="0" x2="0" y2="0" stroke="var(--bad)" stroke-width="2" stroke-dasharray="5 4" visibility="hidden"/>
+      <circle id="ghost" r="9" fill="none" stroke="var(--ok)" stroke-width="2" stroke-dasharray="3 3" visibility="hidden"/>
+      <text id="ghostT" font-size="11" fill="var(--ok)" visibility="hidden">IMU-estimated position</text>
+      <g id="veh"></g>
+    </svg>
+    <div class="sub" style="margin-top:8px">Solid markers show reported GPS positions. A dashed ring appears where motion sensors say the vehicle really is.</div>
+  </div>
+
+  <div class="card">
+    <h2>VH-01 telemetry trust</h2>
+    <div class="gauge">
+      <svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--line)" stroke-width="10"/>
+        <circle id="arc" cx="60" cy="60" r="50" fill="none" stroke="var(--ok)" stroke-width="10" stroke-linecap="round" stroke-dasharray="314" stroke-dashoffset="30" transform="rotate(-90 60 60)"/>
+        <text id="tScore" x="60" y="68" text-anchor="middle" font-size="28" font-weight="600" fill="var(--text)">90</text>
+      </svg>
+      <div><span id="tState" class="pill ok">Trusted</span><div class="sub" style="margin-top:6px">Trust score out of 100</div></div>
+    </div>
+    <div class="row"><span>GPS speed</span><span id="rGps">38 km/h</span></div>
+    <div class="row"><span>IMU speed</span><span id="rImu">38 km/h</span></div>
+    <div class="row"><span>Message signature (HMAC)</span><span id="rHmac">Valid</span></div>
+    <div class="row"><span>Sequence number</span><span id="rSeq">4801</span></div>
+    <div class="row"><span>Route deviation</span><span id="rDev">6 m</span></div>
+    <div class="row"><span>Anomaly score (Isolation Forest)</span><span id="rAno">0.10</span></div>
+  </div>
+</div>
+
+<div class="grid">
+  <div class="card">
+    <h2>Anomaly score over time</h2>
+    <svg viewBox="0 0 400 130" width="100%" role="img" aria-label="Anomaly score chart">
+      <line x1="0" y1="52" x2="400" y2="52" stroke="var(--bad)" stroke-dasharray="4 4" opacity=".6"/>
+      <text x="4" y="46" font-size="11" fill="var(--bad)">Alert threshold 0.60</text>
+      <polyline id="chart" fill="none" stroke="var(--accent)" stroke-width="2.5" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <div class="card">
+    <h2>Explainable alerts</h2>
+    <div id="alerts"><div class="sub">No alerts yet. Use the buttons above to simulate an attack.</div></div>
+  </div>
+</div>
+
+<div class="card tw">
+  <h2>Convoy status</h2>
+  <table>
+    <thead><tr><th>Vehicle</th><th>Reported speed</th><th>Trust score</th><th>Status</th></tr></thead>
+    <tbody id="tbl"></tbody>
+  </table>
+</div>
+<p class="note">SENTINEL MESH prototype by Team Buff Riders for Innerve 11. Demo data only. Every value on this page is simulated in your browser. No real vehicles or GPS feeds are connected.</p>
+</div>
+
+<script>
+(function(){
+var R=[[40,300],[140,260],[200,200],[300,190],[380,130],[480,110],[560,60]],cum=[0],L=0,i;
+for(i=1;i<R.length;i++){L+=Math.hypot(R[i][0]-R[i-1][0],R[i][1]-R[i-1][1]);cum.push(L)}
+function at(t){t=((t%1)+1)%1;var d=t*L,k=1;while(k<cum.length-1&&cum[k]<d)k++;var f=(d-cum[k-1])/(cum[k]-cum[k-1]);return[R[k-1][0]+(R[k][0]-R[k-1][0])*f,R[k-1][1]+(R[k][1]-R[k-1][1])*f]}
+function rn(a,b){return a+Math.random()*(b-a)}
+function $(id){return document.getElementById(id)}
+$("route").setAttribute("points",R.map(function(p){return p.join(",")}).join(" "));
+var NS="http://www.w3.org/2000/svg",veh=$("veh"),dots=[],labels=[];
+for(i=0;i<4;i++){var c=document.createElementNS(NS,"circle");c.setAttribute("r",i?6:8);veh.appendChild(c);dots.push(c);
+var t=document.createElementNS(NS,"text");t.setAttribute("font-size","11");t.setAttribute("fill","var(--text)");t.textContent="VH-0"+(i+1);veh.appendChild(t);labels.push(t)}
+var p=0.05,seq=4800,alerts=0,mode=null,mt=0,hist=[],clock=0,others=[96,98,97];
+var MODES={
+spoof:{sev:"",title:"GPS spoofing suspected on VH-01",ev:["Position jumped 4.2 km in 1 s (physical limit 40 m/s)","GPS speed 88 km/h but IMU reports 38 km/h","3.8 km off the planned route"]},
+replay:{sev:"high",title:"Replay attack suspected on VH-01",ev:["Sequence number already received earlier","Timestamp is 14 s behind the server clock","Position matches an older packet"]},
+tamper:{sev:"",title:"Packet integrity failure on VH-01",ev:["HMAC-SHA256 signature does not match","Payload changed in transit","Packet rejected, last trusted position kept"]}};
+function cls(s){return s<0.35?"ok":s<0.6?"warn":"bad"}
+function addAlert(sev,title,ev){alerts++;var d=document.createElement("div");d.className="alert "+sev;
+var h="<b>"+title+"</b><small>"+new Date().toLocaleTimeString()+"</small><ul>"+ev.map(function(e){return"<li>"+e+"</li>"}).join("")+"</ul>";
+d.innerHTML=h;var box=$("alerts");if(box.firstChild&&box.firstChild.className==="sub")box.innerHTML="";box.insertBefore(d,box.firstChild);
+while(box.children.length>5)box.removeChild(box.lastChild);$("kAlerts").textContent=alerts;$("kLat").textContent=Math.round(rn(120,210))+" ms"}
+function tick(){
+p=(p+0.011)%1;var base=at(p),rep=base,gps=38+rn(-2,2),imu=gps+rn(-1.5,1.5),hm=true,sq=++seq,sc=rn(0.08,0.16),dev=rn(4,12),ghost=false;
+if(mode){var m=MODES[mode];
+if(mt===0)addAlert(m.sev,m.title,m.ev);
+if(mode==="spoof"){rep=[Math.min(590,Math.max(10,base[0]+(base[0]>300?-130:130))),Math.min(370,base[1]+95)];gps=88+rn(-2,2);imu=38+rn(-1,1);sc=rn(0.82,0.94);dev=3800+rn(-50,50);ghost=true}
+if(mode==="replay"){rep=at(p-0.15);sq=seq-40;sc=rn(0.6,0.7);dev=rn(30,50)}
+if(mode==="tamper"){hm=false;sc=rn(0.7,0.85);dev=rn(15,30)}
+mt++;if(mt>=7){mode=null;mt=0;addAlert("info","VH-01 telemetry back within normal bounds",["Trust score recovering"])}}
+hist.push(sc);if(hist.length>40)hist.shift();
+$("chart").setAttribute("points",hist.map(function(v,k){return(k*10)+","+(125-v*120).toFixed(1)}).join(" "));
+var trust=Math.round((1-sc)*100),c=cls(sc),lab=c==="ok"?"Trusted":c==="warn"?"Suspicious":"Compromised";
+$("tScore").textContent=trust;var arc=$("arc");arc.setAttribute("stroke","var(--"+c+")");arc.setAttribute("stroke-dashoffset",314*(1-trust/100));
+$("tState").className="pill "+c;$("tState").textContent=lab;
+$("rGps").textContent=Math.round(gps)+" km/h";$("rImu").textContent=Math.round(imu)+" km/h";
+$("rHmac").textContent=hm?"Valid":"Invalid";$("rHmac").style.color=hm?"":"var(--bad)";
+$("rSeq").textContent=sq+(sq<seq?" (replayed)":"");$("rSeq").style.color=sq<seq?"var(--bad)":"";
+$("rDev").textContent=dev>1000?(dev/1000).toFixed(1)+" km":Math.round(dev)+" m";$("rAno").textContent=sc.toFixed(2);
+var pos=[rep,at(p+0.2),at(p+0.4),at(p+0.6)];
+for(i=0;i<4;i++){var q=i?pos[i]:rep;dots[i].setAttribute("cx",q[0]);dots[i].setAttribute("cy",q[1]);
+dots[i].setAttribute("fill",i?"var(--ok)":"var(--"+c+")");labels[i].setAttribute("x",q[0]+11);labels[i].setAttribute("y",q[1]+4)}
+var g=$("ghost"),gt=$("ghostT"),j=$("jump");
+if(ghost){g.setAttribute("cx",base[0]);g.setAttribute("cy",base[1]);gt.setAttribute("x",base[0]+12);gt.setAttribute("y",base[1]-10);
+j.setAttribute("x1",base[0]);j.setAttribute("y1",base[1]);j.setAttribute("x2",rep[0]);j.setAttribute("y2",rep[1])}
+var v=ghost?"visible":"hidden";g.setAttribute("visibility",v);gt.setAttribute("visibility",v);j.setAttribute("visibility",v);
+var rows="<tr><td>VH-01</td><td>"+Math.round(gps)+" km/h</td><td>"+trust+"</td><td><span class='pill "+c+"'>"+lab+"</span></td></tr>";
+for(i=0;i<3;i++)rows+="<tr><td>VH-0"+(i+2)+"</td><td>"+Math.round(37+i*2+rn(-1,1))+" km/h</td><td>"+others[i]+"</td><td><span class='pill ok'>Trusted</span></td></tr>";
+$("tbl").innerHTML=rows;
+$("kTrusted").textContent=c==="ok"?4:3;
+var o=$("overall");o.className="pill "+(c==="ok"?"ok":c);o.textContent=c==="ok"?"All telemetry trusted":"VH-01 telemetry "+lab.toLowerCase()}
+document.querySelectorAll("button[data-m]").forEach(function(b){b.addEventListener("click",function(){mode=b.getAttribute("data-m");mt=0})});
+$("reset").addEventListener("click",function(){mode=null;mt=0;alerts=0;hist=[];$("kAlerts").textContent=0;$("alerts").innerHTML="<div class='sub'>No alerts yet. Use the buttons above to simulate an attack.</div>"});
+tick();setInterval(tick,1000);
+})();
+</script>
+</body>
+</html>
